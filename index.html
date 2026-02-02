@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Platformer</title>
+    <style>
+        canvas {
+            width: 50vw;
+            height: 50vh;
+            max-width: 50vw;
+            max-height: 50vh;
+            object-fit: contain;
+            display: block;
+            border: 1px solid black;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="game"></canvas>
+    <script>
+        let  upPressed = false;
+        document.addEventListener('keydown', (e) => {
+            console.log('keyup')
+            if (e.code == 'ArrowUp') {
+                upPressed = true;
+                console.log("ArrowUp")
+            }
+            console.log("E: ", e)
+            console.log("Alt: " + e.altKey)
+        }
+        )
+        console.log("UPPressed: " + upPressed)
+        document.addEventListener('keyup', (e) => {
+            console.log('keydown')
+            if (e.code == 'ArrowUp') {
+                console.log("Arrow Down")
+                upPressed = false;
+            }
+        });
+        // Get canvas and ctx for drawing and stuff
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+
+        // Maintain 500x500 logical size but scale to fullscreen
+        const SCREEN_WIDTH = 500;
+        const SCREEN_HEIGHT = 500;
+
+        // Scale factors for fullscreen
+        let scaleX = 0.5;
+        let scaleY = 0.5;
+
+        function resizeCanvas() {
+            // Get display size
+            const displayWidth = canvas.clientWidth;
+            const displayHeight = canvas.clientHeight;
+
+            // Calculate uniform scale to fit 500x500 game world
+            scaleX = displayWidth / SCREEN_WIDTH;
+            scaleY = displayHeight / SCREEN_HEIGHT;
+            const scale = Math.min(scaleX, scaleY);
+
+            // Set canvas resolution to exact display size for crisp rendering
+            canvas.width = displayWidth;
+            canvas.height = displayHeight;
+
+            // Reset transform and set uniform scale (use setTransform for broader browser support)
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.scale(scale, scale);
+
+            // Center the game world if needed
+            ctx.translate((SCREEN_WIDTH - SCREEN_WIDTH) / 2, (SCREEN_HEIGHT - SCREEN_HEIGHT) / 2);
+        }
+
+        // Initial resize
+        resizeCanvas();
+        const WHITE = '#FFFFFF';
+        const BLACK = '#000000'
+
+
+        let player = null;
+        const keys = {};
+
+        class Player {
+            constructor() {
+                this.width = 5;
+                this.height = 5;
+                this.x = SCREEN_HEIGHT - 5;
+                this.y = SCREEN_WIDTH - 5;
+                this.lateral_speed = 0.0;
+                this.vertical_speed = 0.0;
+                this.accel = 0.5;
+                this.friction = 0.9;
+                this.max_speed = 8;
+                this.last_jump_time = 0;
+            }
+
+            update() {
+
+                console.log("In update, upPressed: " + upPressed)
+                
+                if (this.last_jump_time < (Date.now() - 2000)) {
+                    // It has been less than 2 seconds, subtract y by five
+                    this.y -= 5
+                }
+                // Physics
+                this.lateral_speed = Math.max(-this.max_speed, Math.min(this.lateral_speed, this.max_speed));
+                this.lateral_speed *= this.friction;
+                // Stop micro-coasting
+                if (Math.abs(this.lateral_speed) < 0.1) {
+                    this.lateral_speed = 0;
+                }
+                if (Math.abs(this.vertical_speed) < 0.1) {
+                    this.vertical_speed = 0;
+                }
+                this.x += this.lateral_speed;
+                // Clamp boundaries
+                if (this.x < 0) this.x = 0;
+                if (this.x + this.width > SCREEN_WIDTH) this.x = SCREEN_WIDTH - this.width;
+                if (this.y < 0) this.y = 0;
+                if (this.y + this.height > SCREEN_HEIGHT) this.y = SCREEN_HEIGHT - this.height;
+                return true;
+            }
+
+            draw(ctx) {
+                ctx.fillStyle = BLACK;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                ctx.strokeStyle = 'red';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(this.x, this.y, this.width, this.height);
+            }
+            get rect() {
+                return { x: this.x, y: this.y, width: this.width, height: this.height };
+            }
+        }
+
+        function gameLoop(time) {
+            resizeCanvas()
+            // Clear screen
+            ctx.fillStyle = WHITE;
+            ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+            player.draw(ctx);
+            // Game logic
+            player.update();
+            requestAnimationFrame(gameLoop)
+        }
+        player = new Player()
+        requestAnimationFrame(gameLoop)
+
+    </script>
+</body>
+
+</html>
